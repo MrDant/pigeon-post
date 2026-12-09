@@ -1,100 +1,88 @@
 <template>
-  <div
-    class="h-1 min-h-screen flex items-center flex-1 w-full justify-center"
-    v-if="data.end"
-  >
-    <UCard class="shadow container mb-20">
-      <template #header>
-        <h1 class="text-center" v-if="diff == 100">
-          Il vostro piccione è arrivato !
-        </h1>
-        <h1 class="text-center" v-else>Un piccione è in viaggio !</h1>
-      </template>
-      <div
-        class="relative flex items-center gap-6 py-10 px-6 text-2xl text-slate-600"
-      >
-        <UIcon name="i-akar-icons-home-alt1" />
-        <div class="border-b-4 border-dotted flex-1 relative">
-          <div
-            class="absolute w-20 -translate-x-1/2 top-1/2 -translate-y-1/2 pb-3"
-            :style="{ left: diff + '%' }"
-          >
-            <img src="/pigeon.png" alt="pigeon" />
-            <img
-              src="/christmass-hat.png"
-              alt="christmass-hat"
-              v-if="isChristmass"
-              class="absolute top-[10%] left-[65%] w-8"
-            />
-          </div>
-        </div>
-        <UIcon name="i-akar-icons-location" />
+  <div class="flex min-h-screen flex-col">
+    <AppHeader />
+    <main class="mx-auto w-full max-w-3xl flex-1 px-6 pb-16 pt-4">
+      <div v-if="!data" class="letter rounded-md bg-[var(--card)] p-8 text-center">
+        <h1 class="serif text-4xl">Ce pigeon s'est perdu…</h1>
+        <p class="mt-3 text-[var(--muted)]">Le lien est incomplet. Demandez à l'expéditeur de vous le renvoyer en entier.</p>
+        <NuxtLink to="/" class="mt-6 inline-block font-semibold text-[var(--stamp)] underline">Envoyer mon propre pigeon →</NuxtLink>
       </div>
-      <template #footer>
-        <div class="text-slate-600">
-          <Message v-if="diff == 100">{{ data.message }}</Message>
-          <div class="text-center text-slate-600" v-else>
-            <div
-              class="rounded-full border-2 p-4 inline-block text-3xl my-4"
-              style="line-height: 0"
-            >
-              <UIcon name="i-eos-icons-hourglass" />
-            </div>
-            <p>Il vostro piccione arriverà tra :</p>
-            <p>{{ time }}</p>
-          </div>
+
+      <div v-else class="letter rounded-md bg-[var(--card)] p-6 sm:p-10">
+        <p class="text-center text-xs font-semibold uppercase tracking-[0.22em] text-[var(--stamp)]">
+          {{ data.from ? data.from + " vous écrit" : "Courrier par pigeon voyageur" }}
+        </p>
+        <h1 class="serif mt-3 text-center text-4xl sm:text-5xl">
+          <template v-if="arrived">Le pigeon est arrivé{{ data.to ? ", " + data.to : "" }} !</template>
+          <template v-else>Un pigeon vole vers {{ data.to || "vous" }}</template>
+        </h1>
+
+        <PigeonFlight :progress="progress" />
+
+        <Message v-if="arrived" :from="data.from">{{ data.message }}</Message>
+        <div v-else class="text-center">
+          <p class="text-[var(--muted)]">Il atterrira dans</p>
+          <p class="serif mt-1 text-5xl tabular-nums">{{ remaining }}</p>
+          <p class="mt-3 text-sm text-[var(--muted)]">Gardez cette page ouverte ou revenez plus tard : la lettre s'ouvrira à l'arrivée.</p>
         </div>
-      </template>
-    </UCard>
+      </div>
+
+      <p class="mt-8 text-center">
+        <NuxtLink to="/" class="font-semibold text-[var(--stamp)] underline">Envoyer un pigeon à mon tour →</NuxtLink>
+      </p>
+    </main>
+    <AppFooter />
   </div>
 </template>
+
 <script setup>
+const route = useRoute();
+
+// Links made before the redesign have only start, end and message.
 const data = computed(() => {
-  const v = decompress(useRoute().params.data);
-  v.start = new Date(v.start);
-  v.end = new Date(v.end);
-  return v;
-});
-
-const today = ref(new Date());
-
-const isChristmass = computed(
-  () => today.value.getDay() < 26 && today.value.getMonth() == 11
-);
-
-onMounted(() => {
-  setInterval(() => (today.value = new Date()), 1000);
-});
-// Fonction pour ajouter un zéro devant un nombre si nécessaire
-function padZero(num) {
-  return num < 10 ? "0" + num : num;
-}
-
-const diff = computed(() => {
-  if (data.value.end.getTime() <= today.value.getTime()) return 100;
-  return Math.round(
-    ((today.value - data.value.start) / (data.value.end - data.value.start)) *
-      100
-  );
-});
-const time = computed(() => {
-  const timeDiff = data.value.end - today.value;
-
-  if (timeDiff <= 0) {
-    return "00:00:00:00"; // Si la date de fin est passée
+  try {
+    const v = decompress(route.params.data);
+    return { ...v, start: new Date(v.start), end: new Date(v.end) };
+  } catch {
+    return null;
   }
+});
 
-  // Calcul des jours, heures, minutes et secondes
-  const days = Math.floor(timeDiff / (1000 * 60 * 60 * 24));
-  const hours = Math.floor(
-    (timeDiff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-  );
-  const minutes = Math.floor((timeDiff % (1000 * 60 * 60)) / (1000 * 60));
-  const seconds = Math.floor((timeDiff % (1000 * 60)) / 1000);
+const now = ref(Date.now());
+onMounted(() => {
+  const t = setInterval(() => (now.value = Date.now()), 1000);
+  onBeforeUnmount(() => clearInterval(t));
+});
 
-  // Formater et retourner le résultat
-  return `${days ? days + "j" : ""} ${hours ? padZero(hours) + "h" : ""} ${
-    minutes ? padZero(minutes) + "m" : ""
-  } ${padZero(seconds)}s`;
+const arrived = computed(() => data.value && data.value.end <= now.value);
+const progress = computed(() => {
+  if (!data.value) return 0;
+  if (arrived.value) return 100;
+  const { start, end } = data.value;
+  return Math.max(0, Math.round(((now.value - start) / (end - start)) * 100));
+});
+
+const remaining = computed(() => {
+  const ms = Math.max(0, data.value.end - now.value);
+  const d = Math.floor(ms / 864e5);
+  const h = Math.floor(ms / 36e5) % 24;
+  const m = Math.floor(ms / 6e4) % 60;
+  const s = Math.floor(ms / 1e3) % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return (d ? d + " j " : "") + (d || h ? pad(h) + " h " : "") + pad(m) + " min " + pad(s) + " s";
+});
+
+// The message is private: keep these pages out of search engines.
+useSeo({
+  title: "Un pigeon voyageur vous apporte un message – PigeonExpress",
+  description: "Quelqu'un vous a envoyé un message par pigeon voyageur. Suivez son vol et ouvrez la lettre à l'arrivée.",
+  path: "/",
+  index: false,
 });
 </script>
+
+<style scoped>
+.letter {
+  box-shadow: 0 2px 0 #e0d4bd, 0 30px 60px -30px rgba(30, 42, 68, 0.35);
+}
+</style>

@@ -1,24 +1,37 @@
+<!-- The letter the pigeon carried, opened on click. -->
 <template>
-  <div class="text-center py-8">
-    <UIcon name="i-fluent-color:checkmark-circle-48" class="text-4xl" />
-    <h2>Avete ricevuto un messaggio !</h2>
-    <div
-      class="overflow-hidden font-bold text-xl relative transition-all duration-1000"
-      :class="
-        open ? ' scale-y-100 translate-y-0' : ' scale-y-0 translate-y-full'
-      "
+  <div class="text-center">
+    <button
+      v-if="!open"
+      type="button"
+      class="rounded-xl bg-[var(--stamp)] px-6 py-4 text-lg font-semibold text-white hover:brightness-110"
+      @click="open = true"
     >
-      <i class="mb-3">"<slot></slot>"</i>
-      <div
-        class="absolute bottom-0 right-0 left-0 h-3"
-        style="background: linear-gradient(to bottom, transparent, white)"
-      ></div>
+      Ouvrir la lettre
+    </button>
+    <div v-else class="paper mx-auto max-w-xl rounded-md p-6 text-left sm:p-8">
+      <p class="serif whitespace-pre-line text-2xl leading-snug"><slot /></p>
+      <p v-if="from" class="mt-5 text-right text-[var(--muted)]">— {{ from }}</p>
     </div>
-    <UButton class="mt-2" color="blue" @click="open = true" v-if="!open">
-      Aprire il messaggio
-    </UButton>
   </div>
 </template>
+
 <script setup>
+defineProps({ from: { type: String, default: "" } });
 const open = ref(false);
 </script>
+
+<style scoped>
+.paper {
+  background: #fff;
+  border: 1px solid var(--line);
+  animation: unfold 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: top;
+}
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2) translateY(-1rem);
+  }
+}
+</style>

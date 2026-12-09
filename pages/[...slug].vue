@@ -1,5 +1,9 @@
 <template>
-  <main class="p-2">
-    <ContentDoc />
-  </main>
+  <div>
+    <AppHeader />
+    <main class="article">
+      <ContentDoc />
+    </main>
+    <AppFooter />
+  </div>
 </template>

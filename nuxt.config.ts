@@ -11,7 +11,7 @@ export default defineNuxtConfig({
   },
   components: true,
   content: {
-    documentDriven: true,
+    documentDriven: false, // the home page is a Vue page; ContentDoc renders the rest
     markdown: {
       remarkPlugins: [], // Plugins Markdown si nécessaire
       rehypePlugins: [], // Plugins HTML
@@ -28,19 +28,21 @@ export default defineNuxtConfig({
   image: { domains: ["piccione.divertydev.com"] },
   app: {
     head: {
-      title: "PigeonExpress",
-      script: [
+      htmlAttrs: { lang: "fr" },
+      link: [
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" },
         {
-          src: "https://cdn.ampproject.org/v0/amp-auto-ads-0.1.js",
-          async: true,
-          customElement: "amp-auto-ads",
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Inter:wght@400;500;600&display=swap",
         },
       ],
-      meta: [
+      script: [
+        // AdSense auto ads (amp-auto-ads only works on AMP pages).
         {
-          name: "description",
-          content:
-            "Envoyez des messages comme si un pigeon voyageur les livrait !",
+          src: "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6999497424970315",
+          async: true,
+          crossorigin: "anonymous",
         },
       ],
     },

@@ -50,26 +50,18 @@ jobs:
         name: Install pnpm
         id: pnpm-install
         with:
-          version: '7.0.0'
+          version: '9.14.4' # same as the lockfile
 
       - uses: actions/setup-node@v4
         with:
-          version: ${{ matrix.node }}
+          node-version: ${{ matrix.node }}
           cache: ${{ steps.pkgman.outputs.cache }}
 
       - name: Install dependencies
         run: ${{ steps.pkgman.outputs.package_manager }} install
 
-      - name: Install @nuxthq/studio
-        run: ${{ steps.pkgman.outputs.package_manager }} add -D @nuxthq/studio
-
-      - name: Create .nuxtrc
-        run: echo $'\nautoImport=true\nmodules[]=@nuxthq/studio' >> .nuxtrc
-
       - name: Generate
         run: npx nuxi build --preset github_pages
-        env:
-          NUXT_PUBLIC_STUDIO_API_URL: https://api.nuxt.studio
           
 
       # Deployment job

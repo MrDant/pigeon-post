@@ -25,7 +25,6 @@ export default defineNuxtConfig({
     "/": { prerender: true },
   },
   compatibilityDate: "2024-11-30",
-  image: { domains: ["piccione.divertydev.com"] },
   app: {
     head: {
       htmlAttrs: { lang: "fr" },

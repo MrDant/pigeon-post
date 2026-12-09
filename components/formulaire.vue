@@ -57,15 +57,21 @@
         <p v-if="form.end" class="text-sm text-[var(--muted)]">Atterrissage le {{ landing }}</p>
       </fieldset>
 
+      <label v-if="api" class="field">
+        <span>Prévenir {{ form.to || "le destinataire" }} par e-mail à l'arrivée (facultatif)</span>
+        <input v-model.trim="form.email" type="email" placeholder="son@adresse.fr" maxlength="190" />
+      </label>
+
       <p v-if="error" class="text-sm font-medium text-[var(--stamp)]" role="alert">{{ error }}</p>
 
-      <button type="submit" class="mt-2 rounded-xl bg-[var(--stamp)] px-6 py-4 text-lg font-semibold text-white hover:brightness-110">
-        Faire décoller le pigeon
+      <button type="submit" :disabled="sending" class="mt-2 rounded-xl bg-[var(--stamp)] px-6 py-4 text-lg font-semibold text-white hover:brightness-110">
+        {{ sending ? "Décollage…" : "Faire décoller le pigeon" }}
       </button>
     </form>
 
     <div v-else class="flex flex-col gap-4">
       <p class="serif text-3xl">Votre pigeon a décollé !</p>
+      <p v-if="error" class="text-sm font-medium text-[var(--stamp)]" role="alert">{{ error }}</p>
       <p class="text-[var(--muted)]">
         Envoyez ce lien {{ form.to ? "à " + form.to : "à votre destinataire" }}. La lettre s'ouvrira le {{ landing }}.
       </p>
@@ -103,7 +109,9 @@ const presets = [
 // <input type="datetime-local"> wants local "YYYY-MM-DDTHH:mm".
 const toInput = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
 
-const form = reactive({ from: "", to: "", message: "", end: "" });
+const api = useRuntimeConfig().public.apiBase;
+const form = reactive({ from: "", to: "", message: "", end: "", email: "" });
+const sending = ref(false);
 const choice = ref("");
 const error = ref("");
 const link = ref("");
@@ -122,12 +130,28 @@ function pick(p) {
   form.end = p.date ? toInput(p.date()) : "";
 }
 
-function send() {
+async function send() {
   error.value = "";
   if (!form.message.trim()) return (error.value = "Écrivez d'abord votre message.");
   if (!form.end || new Date(form.end) <= new Date()) return (error.value = "Choisissez une arrivée dans le futur.");
-  const data = { start: new Date(), end: new Date(form.end), message: form.message, from: form.from, to: form.to };
-  link.value = `${location.origin}/fly/${compress(data)}`;
+  const end = new Date(form.end);
+  const payload = compress({ start: new Date(), end, message: form.message, from: form.from, to: form.to });
+  link.value = `${location.origin}/fly/${payload}`; // long link: works even without the API
+  if (!api) return;
+
+  sending.value = true;
+  try {
+    const { id } = await $fetch(`${api}/pigeon.php`, {
+      method: "POST",
+      body: { payload, arrive_at: end.toISOString(), notify_email: form.email },
+    });
+    link.value = `${location.origin}/p/${id}`;
+  } catch {
+    // API down: keep the long link; only the e-mail notice is lost.
+    if (form.email) error.value = "Le lien court n'a pas pu être créé : voici le lien complet, sans notification par e-mail.";
+  } finally {
+    sending.value = false;
+  }
 }
 
 async function copy() {
@@ -141,7 +165,8 @@ function share() {
 }
 
 function reset() {
-  Object.assign(form, { message: "", end: "" });
+  Object.assign(form, { message: "", end: "", email: "" });
+  error.value = "";
   choice.value = "";
   link.value = "";
   copied.value = false;

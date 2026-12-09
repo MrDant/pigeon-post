@@ -25,6 +25,12 @@ export default defineNuxtConfig({
     "/": { prerender: true },
   },
   compatibilityDate: "2024-11-30",
+  runtimeConfig: {
+    public: {
+      // PHP API on LWS (api/pigeon.php). Empty = long links only, as before.
+      apiBase: "https://piccone-api.divertydev.fr",
+    },
+  },
   app: {
     head: {
       htmlAttrs: { lang: "fr" },

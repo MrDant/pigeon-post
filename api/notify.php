@@ -3,7 +3,7 @@
 // LWS cron command: php /chemin/vers/api.divertydev.com/notify.php
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 
-$cfg = require __DIR__ . '/../pigeon-config.php';
+$cfg = require __DIR__ . '/../../configs/pigeon-config.php';
 $db = new PDO($cfg['db_dsn'], $cfg['db_user'], $cfg['db_pass'], [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
 $db->exec("SET time_zone = '+00:00'");
 

@@ -4,7 +4,7 @@
 //   GET  ?id=abc12345                        → {payload}
 // The message itself stays encrypted in `payload`, as in the long links.
 
-const PIGEON_CONFIG = __DIR__ . '/../pigeon-config.php'; // next to the subdomain folder, outside the web root
+const PIGEON_CONFIG = __DIR__ . '/../../configs/pigeon-config.php'; // outside the web root
 $cfg = require PIGEON_CONFIG;
 
 header('Content-Type: application/json; charset=utf-8');
